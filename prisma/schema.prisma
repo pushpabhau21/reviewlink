@@ -1,0 +1,98 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Category {
+  cafe
+  restaurant
+  salon
+  clinic
+  gym
+  retail
+  hotel
+  other
+}
+
+enum Theme {
+  light
+  dark
+}
+
+enum EventType {
+  view
+  google
+  instagram
+  whatsapp
+  card_scan
+}
+
+enum EventSource {
+  qr
+  nfc
+  link
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Business {
+  id              String   @id @default(cuid())
+  slug            String   @unique @db.VarChar(80)
+  name            String   @db.VarChar(80)
+  category        Category @default(other)
+  tagline         String   @default("") @db.VarChar(120)
+  googleReviewUrl String
+  placeId         String?
+  instagramUrl    String?
+  whatsappNumber  String?
+  whatsappMessage String   @default("Hi! I just visited and wanted to connect.")
+  logoDataUrl     String?  @db.Text
+  brandColor      String   @default("#6d5dfc")
+  accentColor     String   @default("#8ce4c2")
+  theme           Theme    @default(light)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  events          Event[]
+  cards           Card[]
+}
+
+model Card {
+  id         String   @id @default(cuid())
+  code       String   @unique @db.VarChar(7)
+  label      String?  @db.VarChar(80)
+  businessId String?
+  business   Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  customUrl  String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  events     Event[]
+
+  @@index([businessId])
+}
+
+model Event {
+  id         String      @id @default(cuid())
+  businessId String?
+  business   Business?   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  cardId     String?
+  card       Card?       @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  type       EventType
+  source     EventSource
+  createdAt  DateTime    @default(now())
+
+  @@index([businessId, createdAt])
+  @@index([cardId, createdAt])
+  @@index([type, createdAt])
+}
