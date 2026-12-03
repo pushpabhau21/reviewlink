@@ -30,6 +30,21 @@ enum EventType {
   instagram
   whatsapp
   card_scan
+  custom
+}
+
+enum LinkType {
+  website
+  facebook
+  menu
+  youtube
+  x
+  linkedin
+  telegram
+  maps
+  call
+  email
+  other
 }
 
 enum EventSource {
@@ -65,6 +80,7 @@ model Business {
   updatedAt       DateTime @updatedAt
   events          Event[]
   cards           Card[]
+  customLinks     CustomLink[]
 }
 
 model Card {
@@ -82,12 +98,30 @@ model Card {
   @@index([businessId])
 }
 
+model CustomLink {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  type       LinkType
+  label      String   @db.VarChar(40)
+  url        String   @db.VarChar(500)
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  events     Event[]
+
+  @@index([businessId, sortOrder])
+}
+
 model Event {
   id         String      @id @default(cuid())
   businessId String?
   business   Business?   @relation(fields: [businessId], references: [id], onDelete: Cascade)
   cardId     String?
   card       Card?       @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  linkId     String?
+  link       CustomLink? @relation(fields: [linkId], references: [id], onDelete: SetNull)
   type       EventType
   source     EventSource
   createdAt  DateTime    @default(now())

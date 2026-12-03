@@ -50,8 +50,49 @@ export const passwordSchema = z.object({
 
 export const eventSchema = z.object({
   slug: slugSchema,
-  type: z.enum(["google", "instagram", "whatsapp"]),
+  type: z.enum(["google", "instagram", "whatsapp", "custom"]),
   source: z.enum(["qr", "nfc", "link"]),
+  linkId: idSchema.optional(),
+}).strict().superRefine((data, ctx) => {
+  // A custom click is only meaningful when it names the extra link that was tapped.
+  if (data.type === "custom" && !data.linkId) ctx.addIssue({ code: "custom", path: ["linkId"], message: "That link could not be verified." });
+  if (data.type !== "custom" && data.linkId) ctx.addIssue({ code: "custom", path: ["linkId"], message: "That link could not be verified." });
+});
+
+export const LINK_TYPES = ["website", "facebook", "menu", "youtube", "x", "linkedin", "telegram", "maps", "call", "email", "other"] as const;
+export const MAX_CUSTOM_LINKS = 10;
+const phonePattern = /^\+?[0-9][0-9\s().-]{4,24}$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+
+/** Turns an admin-entered phone number into a safe tel: destination. */
+export function telHref(value: string) {
+  const digits = value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  return `tel:${digits}`;
+}
+
+export const customLinkSchema = z.object({
+  id: idSchema.optional(),
+  type: z.enum(LINK_TYPES),
+  label: z.string().trim().min(1, "Give this link a short label.").max(40, "Keep the label under 40 characters."),
+  url: z.string().trim().min(1, "Add a destination for this link.").max(500, "Keep this link under 500 characters."),
+  isActive: z.boolean().default(true),
+}).strict().superRefine((data, ctx) => {
+  if (data.type === "call") {
+    if (!phonePattern.test(data.url)) ctx.addIssue({ code: "custom", path: ["url"], message: "Enter a phone number, for example +91 98765 43210." });
+    return;
+  }
+  if (data.type === "email") {
+    if (!emailPattern.test(data.url)) ctx.addIssue({ code: "custom", path: ["url"], message: "Enter an email address, for example hello@yourbusiness.com." });
+    return;
+  }
+  if (!isHttpsUrl(data.url)) ctx.addIssue({ code: "custom", path: ["url"], message: "Use a complete https:// link." });
+}).transform((data) => ({
+  ...data,
+  url: data.type === "call" ? telHref(data.url) : data.type === "email" ? `mailto:${data.url}` : data.url,
+}));
+
+export const customLinkListSchema = z.object({
+  links: z.array(customLinkSchema).max(MAX_CUSTOM_LINKS, `You can add up to ${MAX_CUSTOM_LINKS} extra links.`),
 }).strict();
 
 export const activeSchema = z.object({ isActive: z.boolean() }).strict();
