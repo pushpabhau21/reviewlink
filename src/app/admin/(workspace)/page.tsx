@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Your workspace" };
 export default async function DashboardPage() {
   await requireOwnerPage();
   const [businesses, totalViews, baseUrl] = await Promise.all([
-    db.business.findMany({ orderBy: { createdAt: "asc" }, include: { _count: { select: { events: { where: { type: "view", createdAt: { gte: ago30Days() } } }, cards: true } } } }),
+    db.business.findMany({ orderBy: { createdAt: "asc" }, include: { _count: { select: { events: { where: { type: "view", createdAt: { gte: ago30Days() } } }, cards: true } }, customLinks: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, type: true, label: true, url: true, sortOrder: true, isActive: true } } } }),
     db.event.count({ where: { type: "view", createdAt: { gte: ago30Days() } } }),
     serverBaseUrl(),
   ]);

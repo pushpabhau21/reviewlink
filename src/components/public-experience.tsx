@@ -4,15 +4,16 @@ import type { CSSProperties } from "react";
 import { LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Star } from "lucide-react";
 import { GoogleIcon, InstagramIcon, WhatsappIcon } from "./social-icons";
+import { CustomLinkIcon, linkSubtitle } from "@/lib/links";
 import { BrandSymbol } from "./brand";
 import type { PublicBusiness } from "@/lib/types";
 import { instagramHandle, whatsappUrl } from "@/lib/utils";
 
 type Source = "qr" | "nfc" | "link";
-type Channel = "google" | "instagram" | "whatsapp";
+type Channel = "google" | "instagram" | "whatsapp" | "custom";
 
-function track(slug: string, type: Channel, source: Source) {
-  const payload = JSON.stringify({ slug, type, source });
+function track(slug: string, type: Channel, source: Source, linkId?: string) {
+  const payload = JSON.stringify({ slug, type, source, ...(linkId ? { linkId } : {}) });
   try {
     if (navigator.sendBeacon?.("/api/events", new Blob([payload], { type: "application/json" }))) return;
   } catch { /* Fall back without ever blocking the anchor. */ }
@@ -30,6 +31,8 @@ export function PublicExperience({ business, source = "link", siteName = "Review
     ...(business.instagramUrl ? [{ type: "instagram" as const, title: "Follow on Instagram", subtitle: instagramHandle(business.instagramUrl), href: business.instagramUrl, icon: InstagramIcon }] : []),
     ...(business.whatsappNumber ? [{ type: "whatsapp" as const, title: "Chat on WhatsApp", subtitle: "We reply quickly", href: whatsappUrl(business.whatsappNumber, business.whatsappMessage), icon: WhatsappIcon }] : []),
   ];
+  // Extra links keep their admin order; with none configured the page is unchanged.
+  const customLinks = (business.customLinks ?? []).map((link, index) => ({ ...link, index }));
   const style = { "--brand": business.brandColor, "--accent": business.accentColor } as CSSProperties;
   const Container = preview ? "div" : "main";
 
@@ -63,6 +66,20 @@ export function PublicExperience({ business, source = "link", siteName = "Review
               </span>
               <ArrowUpRight className="social-arrow" size={18} strokeWidth={1.8}/>
               {type === "google" && <span className="google-shimmer" aria-hidden="true"/>}
+            </m.a>)}
+            {customLinks.map((link) => <m.a
+              key={link.id} className={`social-link social-extra social-${link.type}`} href={link.url}
+              target="_blank" rel="noopener noreferrer" aria-label={`${link.label} (opens in a new tab)`}
+              data-link-id={link.id}
+              tabIndex={preview ? -1 : 0}
+              onClick={(event) => { if (preview) event.preventDefault(); else track(business.slug, "custom", source, link.id); }}
+              initial={false} animate={noMotion ? { opacity: 1, y: 0 } : { opacity: [0, 1], y: [20, 0] }}
+              transition={{ type: "spring", stiffness: 230, damping: 24, delay: 0.12 + (3 + link.index) * 0.08 }}
+              whileHover={noMotion ? undefined : { y: -4 }} whileTap={noMotion ? undefined : { scale: 0.97 }}
+            >
+              <span className="social-icon"><CustomLinkIcon type={link.type}/></span>
+              <span className="social-copy"><span className="social-title">{link.label}</span><span className="social-subtitle">{linkSubtitle(link.url)}</span></span>
+              <ArrowUpRight className="social-arrow" size={18} strokeWidth={1.8}/>
             </m.a>)}
           </div>
         </div>
