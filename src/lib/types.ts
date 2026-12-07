@@ -1,4 +1,4 @@
-import type { Category, Theme } from "@prisma/client";
+import type { Category, LinkType, Theme } from "@prisma/client";
 
 export interface PublicBusiness {
   name: string;
@@ -12,12 +12,26 @@ export interface PublicBusiness {
   brandColor: string;
   accentColor: string;
   theme: Theme;
+  customLinks?: PublicCustomLink[];
+}
+
+export interface PublicCustomLink {
+  id: string;
+  type: LinkType;
+  label: string;
+  url: string;
 }
 
 export interface BusinessData extends PublicBusiness {
   id: string;
   category: Category;
   placeId: string | null;
+  isActive: boolean;
+  customLinks: CustomLinkData[];
+}
+
+export interface CustomLinkData extends PublicCustomLink {
+  sortOrder: number;
   isActive: boolean;
 }
 
@@ -31,6 +45,7 @@ export interface BusinessStats {
   google: number;
   instagram: number;
   whatsapp: number;
+  custom: number;
   sources: { qr: number; nfc: number; link: number };
 }
 

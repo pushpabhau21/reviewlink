@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ReviewPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const business = await db.business.findUnique({ where: { slug } });
+  const business = await db.business.findUnique({ where: { slug }, include: { customLinks: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, type: true, label: true, url: true } } } });
   if (!business) notFound();
   if (!business.isActive) return <PublicStatus title="We'll be back soon" description={`${business.name} is taking a little pause. Please check back soon — we'd love to stay connected.`} siteName={siteName()} paused/>;
   const source = sourceFrom((await searchParams).src);
@@ -35,5 +35,5 @@ export default async function ReviewPage({ params, searchParams }: Props) {
     try { await db.event.create({ data: { businessId: business.id, type: "view", source } }); }
     catch { /* A failed analytics write must not affect the public page. */ }
   });
-  return <PublicExperience business={{ name: business.name, slug: business.slug, tagline: business.tagline, googleReviewUrl: business.googleReviewUrl, instagramUrl: business.instagramUrl, whatsappNumber: business.whatsappNumber, whatsappMessage: business.whatsappMessage, logoDataUrl: business.logoDataUrl, brandColor: business.brandColor, accentColor: business.accentColor, theme: business.theme }} source={source} siteName={siteName()}/>;
+  return <PublicExperience business={{ name: business.name, slug: business.slug, tagline: business.tagline, googleReviewUrl: business.googleReviewUrl, instagramUrl: business.instagramUrl, whatsappNumber: business.whatsappNumber, whatsappMessage: business.whatsappMessage, logoDataUrl: business.logoDataUrl, brandColor: business.brandColor, accentColor: business.accentColor, theme: business.theme, customLinks: business.customLinks }} source={source} siteName={siteName()}/>;
 }
