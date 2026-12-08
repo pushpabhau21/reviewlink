@@ -17,12 +17,12 @@ import { PublicExperience } from "./public-experience";
 import { PublicStatus } from "./public-status";
 import { SharePanel } from "./share-panel";
 
-type Draft = Omit<BusinessData, "id">;
+type Draft = Omit<BusinessData, "id" | "customLinks">;
 type LinkRow = { key: string; id?: string; type: LinkType; label: string; url: string; isActive: boolean };
 const MAX_LINKS = 10;
 function newKey() { return `new-${Math.random().toString(36).slice(2, 10)}`; }
 function rowsFrom(business?: BusinessData): LinkRow[] {
-  return (business?.customLinks ?? []).map((link) => ({ key: link.id, id: link.id, type: link.type, label: link.label, url: link.url, isActive: link.isActive }));
+  return (business?.customLinks ?? []).map((link) => ({ key: link.id, id: link.id, type: link.type, label: link.label,url: link.type === "email" ? link.url.replace(/^mailto:/, "") : link.type === "call" ? link.url.replace(/^tel:/, "") : link.url, isActive: link.isActive }));
 }
 /** What the customer would actually tap, used by the live preview. */
 function previewHref(row: LinkRow) {
@@ -39,7 +39,7 @@ function draftFrom(business?: BusinessData): Draft {
     googleReviewUrl: business?.googleReviewUrl || "", placeId: business?.placeId || null, instagramUrl: business?.instagramUrl || null,
     whatsappNumber: business?.whatsappNumber || null, whatsappMessage: business?.whatsappMessage || DEFAULT_MESSAGE, logoDataUrl: business?.logoDataUrl || null,
     brandColor: business?.brandColor || "#6d5dfc", accentColor: business?.accentColor || "#8ce4c2", theme: business?.theme || "light", isActive: business?.isActive ?? true,
-    customLinks: business?.customLinks ?? [],
+    
   };
 }
 function splitNumber(number?: string | null) {
@@ -139,7 +139,7 @@ export function BusinessForm({ initial, baseUrl, siteName = "ReviewLink" }: { in
       method: "PUT",
       body: JSON.stringify({ links: parsed.map(({ row, result }) => ({ ...(result.success ? result.data : {}), ...(row.id ? { id: row.id } : {}) })) }),
     });
-    setLinks(response.links.map((link) => ({ key: link.id, id: link.id, type: link.type, label: link.label, url: link.url, isActive: link.isActive })));
+    setLinks(response.links.map((link) => ({ key: link.id, id: link.id, type: link.type, label: link.label, url: link.type === "email" ? link.url.replace(/^mailto:/, "") : link.type === "call" ? link.url.replace(/^tel:/, "") : link.url, isActive: link.isActive })));
     return response.links;
   }
 
